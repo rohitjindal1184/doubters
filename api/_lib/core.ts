@@ -9,8 +9,9 @@ const YEAR = Number(process.env.DOUBTERS_YEAR || 2027);
 export const NEVER_DATE = `${YEAR}-12-31`;
 const MAX_PICKS_PER_POOL = 300;
 
-const ALPHABET = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-function shortId(len = 7): string {
+// Pool codes are typed by friends into the app, so: uppercase, no look-alike characters (0/O, 1/I/L).
+const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function shortId(len = 6): string {
   const bytes = randomBytes(len);
   let s = '';
   for (let i = 0; i < len; i++) s += ALPHABET[bytes[i] % ALPHABET.length];
@@ -91,7 +92,7 @@ export async function handle(
     }
 
     if (parts[0] !== 'pools' || !parts[1]) return bad(404, 'Not found');
-    const pool = await store.getPool(parts[1]);
+    const pool = await store.getPool(parts[1].toUpperCase());
     if (!pool) return bad(404, 'This pool does not exist.');
 
     // GET /pools/:id

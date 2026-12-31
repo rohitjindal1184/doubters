@@ -1,9 +1,10 @@
 {
-  "buildCommand": "npx expo export -p web && node scripts/postbuild-web.mjs",
-  "outputDirectory": "dist",
+  "framework": null,
+  "buildCommand": "echo 'static site and API functions only; the app ships through EAS'",
+  "outputDirectory": "public-site",
+  "cleanUrls": true,
   "rewrites": [
     { "source": "/api/v1/:route*", "destination": "/api/index?route=:route*" },
-    { "source": "/p/:id", "destination": "/api/page?id=:id" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/p/:id", "destination": "/api/page?id=:id" }
   ]
 }

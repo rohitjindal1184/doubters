@@ -1,15 +1,15 @@
-// Local stand-in for Vercel: serves dist/ (run `npm run build:web` first) and the API.
+// Local stand-in for Vercel: serves public-site/, the pool link page and the API.
 // Without SUPABASE_URL it stores data in .data/db.json; without ANTHROPIC_API_KEY it uses the offline prediction.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { handle } from '../api/_lib/core';
 import { getStore } from '../api/_lib/store';
-import { injectMeta } from '../api/_lib/meta';
+import { poolPage } from '../api/_lib/meta';
 import og from '../api/og';
 
 const PORT = Number(process.env.PORT || 8787);
-const DIST = path.join(process.cwd(), 'dist');
+const DIST = path.join(process.cwd(), 'public-site');
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
@@ -40,22 +40,23 @@ createServer(async (req, res) => {
     }
     const m = url.pathname.match(/^\/p\/([A-Za-z0-9]+)$/);
     if (m) {
-      let html = await readFile(path.join(DIST, 'index.html'), 'utf8');
-      const pool = await getStore().getPool(m[1]);
-      if (pool) html = injectMeta(html, origin, pool);
-      res.writeHead(200, { 'Content-Type': TYPES['.html'] });
-      return res.end(html);
+      const code = m[1].toUpperCase();
+      const pool = await getStore().getPool(code);
+      res.writeHead(pool ? 200 : 404, { 'Content-Type': TYPES['.html'] });
+      return res.end(poolPage(origin, pool, code));
     }
-    const file = path.join(DIST, path.normalize(url.pathname).replace(/^(\.\.[/\\])+/, ''));
-    try {
-      const data = await readFile(file);
-      res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
-      return res.end(data);
-    } catch {
-      const html = await readFile(path.join(DIST, 'index.html'));
-      res.writeHead(200, { 'Content-Type': TYPES['.html'] });
-      return res.end(html);
+    const clean = path.normalize(url.pathname).replace(/^(\.\.[/\\])+/, '');
+    const candidates = [clean, `${clean}.html`, path.join(clean, 'index.html')];
+    for (const c of candidates) {
+      try {
+        const file = path.join(DIST, c);
+        const data = await readFile(file);
+        res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
+        return res.end(data);
+      } catch {}
     }
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    return res.end('Not found');
   } catch (err) {
     console.error(err);
     res.writeHead(500);

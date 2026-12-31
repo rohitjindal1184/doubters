@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { api, poolUrl, storyImageUrl, type Pick, type Pool } from '@/lib/api';
+import { api, normalizeCode, poolUrl, storyImageUrl, type Pick, type Pool } from '@/lib/api';
 import { NEVER_DATE, QUITTERS_DAY, addDays, daysBetween, fmt, quickPicks, stillGoing, streak, today, toISO } from '@/lib/dates';
 import { scheduleForPools } from '@/lib/notify';
 import { shareLink, shareStoryImage } from '@/lib/share';
@@ -22,7 +22,9 @@ function confirm(title: string, message: string, action: string): Promise<boolea
 }
 
 export default function PoolScreen() {
-  const { id, new: isNew } = useLocalSearchParams<{ id: string; new?: string }>();
+  const params = useLocalSearchParams<{ id: string; new?: string }>();
+  const id = normalizeCode(params.id ?? '');
+  const isNew = params.new;
   const [pool, setPool] = useState<Pool | null>(null);
   const [token, setToken] = useState<string | undefined>();
   const [isOwner, setIsOwner] = useState(false);
@@ -62,7 +64,7 @@ export default function PoolScreen() {
       <SafeAreaView style={s.screen}>
         <View style={s.content}>
           <Text style={s.h2}>{error}</Text>
-          <Button title="Start your own pool" onPress={() => router.replace('/?new=1')} />
+          <Button title="Back to start" onPress={() => router.replace('/?new=1')} />
         </View>
       </SafeAreaView>
     );
@@ -103,7 +105,7 @@ export default function PoolScreen() {
 }
 
 function shareMessage(pool: Pool) {
-  return `AI says I’ll quit “${pool.resolutions[0]}” on ${fmt(pool.predicted_quit)}. When do you think I’ll quit?`;
+  return `AI says I’ll quit “${pool.resolutions[0]}” on ${fmt(pool.predicted_quit)}. When do you think I’ll quit? Get the Doubters app and enter code ${pool.id} to pick your date.`;
 }
 
 function OwnerView({
@@ -174,7 +176,7 @@ function OwnerView({
       {isNew ? (
         <View style={[s.card, { borderColor: C.accent }]}>
           <Text style={s.h2}>Your pool is live. Now send it to your doubters.</Text>
-          <Text style={s.body}>Friends pick the day they think you’ll quit. No app needed on their side.</Text>
+          <Text style={s.body}>Friends get Doubters, enter your code and pick the day they think you’ll quit.</Text>
         </View>
       ) : null}
 
@@ -194,6 +196,15 @@ function OwnerView({
       ) : null}
 
       <PoolCard pool={pool} />
+      <View style={[s.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
+        <View>
+          <Text style={s.label}>Your pool code</Text>
+          <Text style={[s.bigNumber, { letterSpacing: 4 }]} selectable>
+            {pool.id}
+          </Text>
+        </View>
+        <Text style={[s.muted, { flex: 1, textAlign: 'right', marginLeft: 12 }]}>Friends enter this in the app to pick a date.</Text>
+      </View>
       <Button title="Send to your doubters" onPress={() => share()} />
       {note ? <Text style={s.muted}>{note}</Text> : null}
 
@@ -243,7 +254,7 @@ function OwnerView({
           if (!ok) setNote('Could not open the share sheet. Try again in a moment.');
         }}
       />
-      <Button title="Start another pool" kind="ghost" onPress={() => router.push('/?new=1')} />
+      <Button title="Join a friend’s pool or start another" kind="ghost" onPress={() => router.push('/?new=1')} />
       <Pressable onPress={reload}>
         <Text style={[s.muted, { textAlign: 'center' }]}>Refresh picks</Text>
       </Pressable>
@@ -316,7 +327,10 @@ function PickerView({ pool, reload }: { pool: Pool; reload: () => Promise<void> 
             title="Send this pool to a friend"
             kind="ghost"
             onPress={async () => {
-              const r = await shareLink(`When do you think ${pool.owner_name} will quit “${pool.resolutions[0]}”?`, poolUrl(pool.id));
+              const r = await shareLink(
+                `When do you think ${pool.owner_name} will quit “${pool.resolutions[0]}”? Get the Doubters app and enter code ${pool.id} to pick.`,
+                poolUrl(pool.id),
+              );
               if (r === 'copied') setNote('Link copied.');
             }}
           />

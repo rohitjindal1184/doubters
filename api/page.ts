@@ -1,22 +1,19 @@
-// Serves the web app for /p/<id> with link-preview tags for that pool, so a pool link
-// shows the owner's resolution and share image in iMessage, WhatsApp, X and others.
+// /p/<code>: the page a pool link opens. Link previews show the pool; the page shows the code and app buttons.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getStore } from './_lib/store';
-import { injectMeta } from './_lib/meta';
+import { poolPage } from './_lib/meta';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const id = String(req.query.id ?? '');
+  const code = String(req.query.id ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
   const host = req.headers['x-forwarded-host'] ?? req.headers.host;
   const origin = `https://${Array.isArray(host) ? host[0] : host}`;
-  const htmlRes = await fetch(`${origin}/index.html`);
-  let html = await htmlRes.text();
+  let pool = null;
   try {
-    const pool = /^[A-Za-z0-9]{4,12}$/.test(id) ? await getStore().getPool(id) : null;
-    if (pool) html = injectMeta(html, origin, pool);
+    pool = code.length >= 4 ? await getStore().getPool(code) : null;
   } catch (err) {
-    console.error('page meta failed', err);
+    console.error('pool page lookup failed', err);
   }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=60');
-  res.status(200).send(html);
+  res.status(pool ? 200 : 404).send(poolPage(origin, pool, code));
 }

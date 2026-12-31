@@ -36,6 +36,9 @@ export const storage = {
   async myPick(poolId: string) {
     return (await load()).myPicks[poolId];
   },
+  async pickedPools() {
+    return Object.keys((await load()).myPicks);
+  },
   async setMyPick(poolId: string, pickId: string) {
     const s = await load();
     s.myPicks[poolId] = pickId;

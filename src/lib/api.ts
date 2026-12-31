@@ -18,13 +18,19 @@ export type Pool = {
 export const SITE_URL = (process.env.EXPO_PUBLIC_SITE_URL || 'https://doubters.app').replace(/\/$/, '');
 
 function base(): string {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') return window.location.origin;
+  // During local web development the API is on the same origin; the phone apps use SITE_URL.
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location.hostname === 'localhost') return window.location.origin;
   return SITE_URL;
 }
 
+/** Link friends get: opens a small page with the code and store buttons. */
 export function poolUrl(id: string): string {
-  const origin = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : SITE_URL;
-  return `${origin}/p/${id}`;
+  return `${SITE_URL}/p/${id}`;
+}
+
+/** Normalizes what a friend types into a pool code: uppercase, letters and digits only. */
+export function normalizeCode(input: string): string {
+  return input.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
 }
 
 export function storyImageUrl(id: string): string {
