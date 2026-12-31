@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api, poolUrl, storyImageUrl, type Pick, type Pool } from '@/lib/api';
 import { NEVER_DATE, QUITTERS_DAY, addDays, daysBetween, fmt, quickPicks, stillGoing, streak, today, toISO } from '@/lib/dates';
 import { scheduleForPools } from '@/lib/notify';
-import { shareLink } from '@/lib/share';
+import { shareLink, shareStoryImage } from '@/lib/share';
 import { storage } from '@/lib/storage';
 import { Button, Chip, Field, Label, PickList, PoolCard, s } from '@/ui/components';
 import { Footer } from '@/ui/footer';
@@ -235,7 +235,14 @@ function OwnerView({
         <Text style={s.body}>{pool.tip}</Text>
       </View>
 
-      <Button title="Save image for Stories" kind="ghost" onPress={() => Linking.openURL(storyImageUrl(pool.id))} />
+      <Button
+        title="Share your card as an image"
+        kind="ghost"
+        onPress={async () => {
+          const ok = await shareStoryImage(pool.id, storyImageUrl(pool.id));
+          if (!ok) setNote('Could not open the share sheet. Try again in a moment.');
+        }}
+      />
       <Button title="Start another pool" kind="ghost" onPress={() => router.push('/?new=1')} />
       <Pressable onPress={reload}>
         <Text style={[s.muted, { textAlign: 'center' }]}>Refresh picks</Text>

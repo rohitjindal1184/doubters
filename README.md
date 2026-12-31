@@ -1,8 +1,8 @@
 # Doubters
 
-Post your New Year resolution. AI predicts the day you'll quit. Your friends pick their own date from a link, with no app needed. Every day you check in, you outlast another doubter.
+An iOS and Android app. Post your New Year resolution, AI predicts the day you'll quit, and your friends pick their own date. Every day you check in, you outlast another doubter.
 
-One Expo codebase ships the web app, iOS and Android. The API runs as Vercel functions and stores data in Supabase.
+The app is built with Expo, so one codebase makes both the iOS and Android builds. It talks to a small backend (Vercel functions plus a Supabase database) that saves pools and friends' picks and keeps the AI key off the phone. The backend also serves one small web page: the pool link that friends open to pick a date without installing the app.
 
 ## How it fits together
 
@@ -29,7 +29,15 @@ With no Supabase settings, local data goes to `.data/db.json`. With no Anthropic
 
 For the native app in development: `npx expo start`, with `EXPO_PUBLIC_SITE_URL` pointing at a deployed API.
 
-## Deploy the web app (about 20 minutes)
+## Build and submit the app
+
+1. Set `EXPO_PUBLIC_SITE_URL` in `eas.json` to the backend domain (see the backend setup below). Run `npx eas-cli@latest init` once to link the app to your Expo account.
+2. Bundle ID and Android package are `ai.appveda.doubters` (change in `app.json` if you prefer another).
+3. iOS: `npx eas-cli@latest build -p ios --profile production`, then `npx eas-cli@latest submit -p ios --latest`.
+4. Android: `npx eas-cli@latest build -p android --profile production`, then `npx eas-cli@latest submit -p android --latest`. New personal Play accounts need a 14-day closed test with 12 testers before production.
+5. App Store Connect: privacy policy URL `https://<domain>/privacy`, support URL `https://<domain>/support`. Data collected: name and other user content (resolutions, picks), not linked to identity, not used for tracking.
+
+## Set up the backend the app needs (about 20 minutes)
 
 1. **Supabase:** create a project, open the SQL editor, run `supabase/schema.sql`. Copy the project URL and the service role key (Settings → API).
 2. **Anthropic API key:** create a key in the Claude Console and set a monthly spend limit on it. The default model is `claude-opus-5-6` with low effort, with a server-side refusal fallback turned on. Set `ANTHROPIC_MODEL` to use another model. Claude Opus 5.6 needs 30-day data retention on your API organization; under zero data retention, set `ANTHROPIC_MODEL=claude-opus-5-5`.
@@ -44,17 +52,9 @@ For the native app in development: `npx expo start`, with `EXPO_PUBLIC_SITE_URL`
 | `ANTHROPIC_MODEL` | Optional |
 
 4. Add your domain in Vercel, then redeploy so `EXPO_PUBLIC_SITE_URL` is baked into the build.
-5. Check: open the site, start a pool, open the pool link in a private window, pick a date, and paste the link in iMessage or WhatsApp to see the preview.
+5. Check: open `https://<domain>/api/v1/pools/test` and you should get a "does not exist" message, which means the API is up.
 
-## Build for the stores
-
-1. Set `EXPO_PUBLIC_SITE_URL` in `eas.json` to the real domain.
-2. Bundle ID and Android package are `ai.appveda.doubters` (change in `app.json` if you prefer another).
-3. iOS: `npx eas-cli@latest build -p ios --profile production`, then `npx eas-cli@latest submit -p ios --latest`.
-4. Android: `npx eas-cli@latest build -p android --profile production`, then `npx eas-cli@latest submit -p android --latest`. New personal Play accounts need a 14-day closed test with 12 testers before production.
-5. App Store Connect: privacy policy URL `https://<domain>/privacy`, support URL `https://<domain>/support`. Data collected: name and other user content (resolutions, picks), not linked to identity, not used for tracking.
-
-### Store listing text
+## Store listing text
 
 - **Name:** Doubters: Resolution Tracker
 - **Subtitle:** Friends guess when you'll quit
@@ -64,4 +64,4 @@ For the native app in development: `npx expo start`, with `EXPO_PUBLIC_SITE_URL`
 
 ## Not in v1
 
-Home screen widget, accounts and sign-in, a paywall, group pools, push notifications to friends who picked. Reminders and "outlasted" alerts are local notifications on the owner's phone.
+Universal links (pool links opening the app directly; needs your Apple Team ID and domain), home screen widget, accounts and sign-in, a paywall, group pools, push notifications to friends who picked. Reminders and "outlasted" alerts are local notifications on the owner's phone.
